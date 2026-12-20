@@ -1,0 +1,34 @@
+-- Copyright 2026 The chacha20-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.chacha20.specs use advance, apply, new
+from Rattle.chacha20.specs.Lemmas use encrypt-append, encrypt-twice
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.example.crate.needs use in_two_parts-returns-goal, there_and_back-returns-goal
+from native.List use length
+from std.List use ◌++◌
+from std.Path use ap, sym, ◌∙◌
+
+pub ruleset default_tactic = (auto)
+
+pub in_two_parts-returns {𝓁} : in_two_parts-returns-goal {𝓁}
+in_two_parts-returns known =
+    let start = new 10 known.args.key.now known.args.nonce.now in
+    let head = known.args.head.old in
+    let body = known.args.body.old in
+    let made = known.new-cipher.ensures.value in
+    let first = known.end-head ∙ known.apply_keystream.ensures.text ∙ ap (λ c. apply c head) made in
+    let second = known.end-body ∙ known.apply_keystream-2.ensures.text
+      ∙ ap (λ c. apply c body) (known.apply_keystream.ensures.cipher ∙ ap (λ c. advance c (length head)) made) in
+    (λ i. first i ++ second i) ∙ sym (encrypt-append 10 start.from 0 head body)
+
+pub there_and_back-returns {𝓁} : there_and_back-returns-goal {𝓁}
+there_and_back-returns known =
+    let start = new 10 known.args.key.now known.args.nonce.now in
+    let text = known.args.text.old in
+    let once = known.apply_keystream.ensures.text ∙ ap (λ c. apply c text) known.new.ensures.value in
+    known.end-text ∙ known.apply_keystream-2.ensures.text
+    ∙ (λ i. apply (known.new-2.ensures.value i) (once i)) ∙ encrypt-twice 10 start.from 0 text

@@ -1,0 +1,76 @@
+// Copyright 2026 The chacha20-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Encrypts a text in two parts, reads a byte in its middle, and proves something about both.
+
+#![targets("x86_64-linux")]
+
+use chacha20::{ChaCha20, XChaCha20};
+
+ghost { from Rattle.chacha20.specs use advance, apply, limit, new };
+
+/// Encrypts a text in two parts. The contract says that the cut makes no difference.
+#[total]
+pub fn in_two_parts(key: &[u8; 32], nonce: &[u8; 12], head: &mut [u8], body: &mut [u8])
+    requires { length head.old + length body.old ≤ limit }
+    ensures { head.new ++ body.new ≡ apply (new 10 key.now nonce.now) (head.old ++ body.old) }
+{
+    let mut cipher = ChaCha20::new(key, nonce);
+    cipher.apply_keystream(head);
+    cipher.apply_keystream(body);
+}
+
+/// Encrypts and decrypts again.
+#[total]
+pub fn there_and_back(key: &[u8; 32], nonce: &[u8; 12], text: &mut [u8])
+    requires { length text.old ≤ limit }
+    ensures { text.new ≡ text.old }
+{
+    ChaCha20::new(key, nonce).apply_keystream(text);
+    ChaCha20::new(key, nonce).apply_keystream(text);
+}
+
+#[unconfined]
+fn print_hex(name: &str, bytes: &[u8]) {
+    print!("{}", name);
+    for byte in bytes {
+        print!("{:02x}", byte);
+    }
+    println!("");
+}
+
+#[unconfined]
+fn main() {
+    // The example of RFC 8439, section 2.4.2, which starts with block 1
+    let mut key = [0u8; 32];
+    for i in 0..32 {
+        key[i] = i as u8;
+    }
+    let nonce = [0, 0, 0, 0, 0, 0, 0, 0x4a, 0, 0, 0, 0];
+    let mut text = *b"Ladies and Gentlemen of the class of '99";
+    let mut cipher = ChaCha20::new(&key, &nonce);
+    cipher.seek(64);
+    cipher.apply_keystream(&mut text);
+    print_hex("ChaCha20:  ", &text);
+    assert!(text[..4] == [0x6e, 0x2e, 0x35, 0x9a]);
+
+    // Only the bytes from 11 on
+    let mut part = [0u8; 9];
+    part.copy_from_slice(&text[11..20]);
+    cipher.seek(64 + 11);
+    cipher.apply_keystream(&mut part);
+    assert!(part == *b"Gentlemen");
+
+    // With a longer nonce, which may be picked at random
+    let long = [0x24u8; 24];
+    let mut secret = *b"attack at dawn";
+    XChaCha20::new(&key, &long).apply_keystream(&mut secret);
+    print_hex("XChaCha20: ", &secret);
+    XChaCha20::new(&key, &long).apply_keystream(&mut secret);
+    assert!(secret == *b"attack at dawn");
+
+    // The key stream ends after 2^32 - 1 blocks, and then there is an error.
+    assert!(cipher.try_seek(64 * 0xffff_ffff - 10).is_ok());
+    assert!(cipher.try_apply_keystream(&mut secret).is_err());
+    println!("the key stream ends at byte {}", 64 * 0xffff_ffffu64);
+}

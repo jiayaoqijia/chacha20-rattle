@@ -1,0 +1,12 @@
+{
+  "name": "chacha20-rattle",
+  "version": "0.1.0",
+  "description": "Use chacha20-rattle, the stream ciphers ChaCha20 and XChaCha20 with proofs, for Rattle.",
+  "author": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/jiayaoqijia/chacha20-rattle",
+  "repository": "https://github.com/jiayaoqijia/chacha20-rattle"
+}

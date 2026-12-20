@@ -1,0 +1,10 @@
+-- Copyright 2026 The chacha20-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- `ChaCha` is the RFC. `Stream` is a cipher that gets its text in pieces, and `Lemmas` has laws for callers.
+
+pub mod ChaCha
+pub mod Lemmas
+pub mod Stream
+pub from ChaCha use *
+pub from Stream use *

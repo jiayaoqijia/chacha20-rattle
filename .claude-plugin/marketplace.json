@@ -1,0 +1,15 @@
+{
+  "name": "chacha20-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Use chacha20-rattle, the stream ciphers ChaCha20 and XChaCha20 with proofs, for Rattle.",
+  "plugins": [
+    {
+      "name": "chacha20-rattle",
+      "source": "./",
+      "description": "Use chacha20-rattle, the stream ciphers ChaCha20 and XChaCha20 with proofs, for Rattle."
+    }
+  ]
+}
